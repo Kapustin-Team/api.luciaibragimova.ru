@@ -241,6 +241,15 @@ const STUDIO_GALLERY_LABELS = {
   items: 'Фотографии (порядок — перетаскиванием)',
 };
 
+const ABOUT_COMPONENT_UID = 'blocks.about';
+const ABOUT_LABELS = {
+  title: 'Заголовок блока',
+  subtitle: 'Подзаголовок (под заголовком, курсивом)',
+  description: 'Текст справа от фото (строки с «-» — список со значками)',
+  highlightsTitle: 'Заголовок списка запросов',
+  highlights: 'Запросы (список со значками)',
+};
+
 const COURSE_UID = 'api::course.course';
 const COURSE_LABELS = {
   getcourseLink: 'Ссылка на GetCourse (заполнена — карточка курса ведёт на GetCourse; пусто — на страницу курса на сайте)',
@@ -283,11 +292,12 @@ async function promoteCourseGetcourseField(strapi) {
   strapi.log.info('[bootstrap] course form: GetCourse link moved under the title');
 }
 
-async function applyAdminLabels(strapi, uid, labels) {
-  const service = strapi.plugin('content-manager')?.service('content-types');
+async function applyAdminLabels(strapi, uid, labels, kind = 'content-types') {
+  const service = strapi.plugin('content-manager')?.service(kind);
   if (!service?.findConfiguration || !service?.updateConfiguration) return;
 
-  const contentType = strapi.contentTypes[uid];
+  const contentType = kind === 'components' ? strapi.components[uid] : strapi.contentTypes[uid];
+  if (!contentType) return;
   const configuration = await service.findConfiguration(contentType);
   if (!configuration?.metadatas) return;
 
@@ -325,6 +335,7 @@ module.exports = {
       ['legal-document labels', () => applyAdminLabels(strapi, LEGAL_DOC_UID, LEGAL_DOC_LABELS)],
       ['studio-gallery labels', () => applyAdminLabels(strapi, STUDIO_GALLERY_UID, STUDIO_GALLERY_LABELS)],
       ['course labels', () => applyAdminLabels(strapi, COURSE_UID, COURSE_LABELS)],
+      ['about block labels', () => applyAdminLabels(strapi, ABOUT_COMPONENT_UID, ABOUT_LABELS, 'components')],
       ['course form layout', () => promoteCourseGetcourseField(strapi)],
     ];
 
