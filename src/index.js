@@ -174,8 +174,8 @@ async function seedLegalDocuments(strapi) {
 }
 
 const STUDIO_GALLERY_SEED = {
-  title: 'Внутри студии',
-  subtitle: 'Пространство, где спокойно говорить о важном',
+  title: 'Уютное и безопасное пространство, где можно спокойно говорить о важном и сокровенном',
+  subtitle: '',
   items: [
     { file: 'studio-reception.jpg', caption: 'Ресепшен' },
     { file: 'studio-consultation-room.jpg', caption: 'Кабинет для индивидуальных консультаций' },
@@ -237,7 +237,7 @@ async function seedStudioGallery(strapi) {
 
 const STUDIO_GALLERY_LABELS = {
   title: 'Заголовок',
-  subtitle: 'Подзаголовок',
+  subtitle: 'Подзаголовок (пусто — не показывается)',
   items: 'Фотографии (порядок — перетаскиванием)',
 };
 
