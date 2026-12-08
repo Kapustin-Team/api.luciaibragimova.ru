@@ -7,6 +7,8 @@ const path = require('path');
 const SITE_SETTING_UID = 'api::site-setting.site-setting';
 const LEGAL_DOC_UID = 'api::legal-document.legal-document';
 const STUDIO_GALLERY_UID = 'api::studio-gallery.studio-gallery';
+const TEAM_SECTION_UID = 'api::team-section.team-section';
+const TEAM_MEMBER_UID = 'api::team-member.team-member';
 
 // Public read access for the website (no auth on the frontend).
 const PUBLIC_ACTIONS = [
@@ -14,6 +16,9 @@ const PUBLIC_ACTIONS = [
   `${LEGAL_DOC_UID}.find`,
   `${LEGAL_DOC_UID}.findOne`,
   `${STUDIO_GALLERY_UID}.find`,
+  `${TEAM_SECTION_UID}.find`,
+  `${TEAM_SECTION_UID}.findOne`,
+  `${TEAM_MEMBER_UID}.find`,
 ];
 
 const DEFAULT_SITE_SETTING = {
@@ -250,6 +255,60 @@ const ABOUT_LABELS = {
   highlights: 'Запросы (список со значками)',
 };
 
+const TEAM_SECTION_SEED = [
+  { title: 'Наши психологи', order: 1 },
+  { title: 'Наши научные консультанты', order: 2 },
+  { title: 'Наша администрация', order: 3 },
+];
+
+const TEAM_SECTION_LABELS = {
+  title: 'Название раздела',
+  order: 'Порядок (меньше — левее)',
+  members: 'Сотрудники раздела',
+};
+
+const TEAM_MEMBER_LABELS = {
+  name: 'Имя',
+  role: 'Должность',
+  bio: 'Описание',
+  photo: 'Фото',
+  specialization: 'Специализация',
+  order: 'Порядок (меньше — левее)',
+  section: 'Раздел команды',
+};
+
+// One-time: create the three team sections and put existing psychologists into the first one.
+async function seedTeamSections(strapi) {
+  const store = strapi.store(SEED_STORE);
+  if (await store.get({ key: 'team-sections-v1' })) return;
+
+  const existing = await strapi.documents(TEAM_SECTION_UID).findMany({ limit: 1 });
+  if (existing.length === 0) {
+    const created = [];
+    for (const section of TEAM_SECTION_SEED) {
+      created.push(await strapi.documents(TEAM_SECTION_UID).create({ data: section }));
+    }
+    const psychologists = created[0];
+    const members = await strapi.documents(TEAM_MEMBER_UID).findMany({ status: 'draft', limit: 200 });
+    const published = await strapi.documents(TEAM_MEMBER_UID).findMany({ status: 'published', limit: 200 });
+    const publishedIds = new Set(published.map((m) => m.documentId));
+    for (const member of members) {
+      if (!/психолог/i.test(member.role || '')) continue;
+      await strapi.documents(TEAM_MEMBER_UID).update({
+        documentId: member.documentId,
+        data: { section: psychologists.documentId },
+      });
+      // Keep the live version in sync if the member was already published.
+      if (publishedIds.has(member.documentId)) {
+        await strapi.documents(TEAM_MEMBER_UID).publish({ documentId: member.documentId });
+      }
+    }
+    strapi.log.info('[bootstrap] seeded team sections');
+  }
+
+  await store.set({ key: 'team-sections-v1', value: true });
+}
+
 const COURSE_UID = 'api::course.course';
 const COURSE_LABELS = {
   getcourseLink: 'Ссылка на GetCourse (заполнена — карточка курса ведёт на GetCourse; пусто — на страницу курса на сайте)',
@@ -331,10 +390,13 @@ module.exports = {
       ['site-setting seed', () => seedSiteSetting(strapi)],
       ['legal documents seed', () => seedLegalDocuments(strapi)],
       ['studio gallery seed', () => seedStudioGallery(strapi)],
+      ['team sections seed', () => seedTeamSections(strapi)],
       ['site-setting labels', () => applyAdminLabels(strapi, SITE_SETTING_UID, SITE_SETTING_LABELS)],
       ['legal-document labels', () => applyAdminLabels(strapi, LEGAL_DOC_UID, LEGAL_DOC_LABELS)],
       ['studio-gallery labels', () => applyAdminLabels(strapi, STUDIO_GALLERY_UID, STUDIO_GALLERY_LABELS)],
       ['course labels', () => applyAdminLabels(strapi, COURSE_UID, COURSE_LABELS)],
+      ['team-section labels', () => applyAdminLabels(strapi, TEAM_SECTION_UID, TEAM_SECTION_LABELS)],
+      ['team-member labels', () => applyAdminLabels(strapi, TEAM_MEMBER_UID, TEAM_MEMBER_LABELS)],
       ['about block labels', () => applyAdminLabels(strapi, ABOUT_COMPONENT_UID, ABOUT_LABELS, 'components')],
       ['course form layout', () => promoteCourseGetcourseField(strapi)],
     ];
