@@ -1,14 +1,45 @@
 {
   "kind": "collectionType",
   "collectionName": "team_members",
-  "info": { "singularName": "team-member", "pluralName": "team-members", "displayName": "TeamMember" },
-  "options": { "draftAndPublish": true },
+  "info": {
+    "singularName": "team-member",
+    "pluralName": "team-members",
+    "displayName": "TeamMember"
+  },
+  "options": {
+    "draftAndPublish": true
+  },
   "attributes": {
-    "name": { "type": "string", "required": true },
-    "role": { "type": "string", "required": true },
-    "bio": { "type": "text" },
-    "photo": { "type": "media", "multiple": false, "allowedTypes": ["images"] },
-    "specialization": { "type": "string" },
-    "order": { "type": "integer", "default": 0 }
+    "name": {
+      "type": "string",
+      "required": true
+    },
+    "role": {
+      "type": "string",
+      "required": true
+    },
+    "bio": {
+      "type": "text"
+    },
+    "photo": {
+      "type": "media",
+      "multiple": false,
+      "allowedTypes": [
+        "images"
+      ]
+    },
+    "specialization": {
+      "type": "string"
+    },
+    "order": {
+      "type": "integer",
+      "default": 0
+    },
+    "section": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::team-section.team-section",
+      "inversedBy": "members"
+    }
   }
 }
